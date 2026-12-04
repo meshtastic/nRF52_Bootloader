@@ -213,8 +213,9 @@ The steps are in [CONTRIBUTING.md's Releasing section](./CONTRIBUTING.md#releasi
 Creating the release and merging the `api` and Meshtastic-Apple PRs that
 follow it are a maintainer's call; ask before each. The `api` manifest gates
 a bootloader write on users' devices, so before its sync PR merges, hash the
-release's `update-*.uf2` and `.zip` assets and confirm every digest in the
-diff is one of them. Release notes follow the previous release: Fixes and
+release's `update-*.uf2` and `.zip` assets and confirm each digest in the
+diff matches the asset named for its own board slug; the `api` validator
+checks format, not which board a digest belongs to. Release notes follow the previous release: Fixes and
 Changes bullets with PR numbers, one line on the hardware each change was
 tested on, and a link to the changelog entry.
 
