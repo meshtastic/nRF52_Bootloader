@@ -7,6 +7,7 @@ provenance.
 ## Unreleased
 
 - Ejecting the UF2 drive leaves DFU and boots a valid application on every board, not only `t1000_e` and `mesh_tracker_x1`; `UF2_EXIT_ON_EJECT` is gone. With no valid application the drive returns, and an eject right after a factory erase still resets back into UF2 mode.
+- The MeshTracker X1's RGB LED is solid white in DFU, as on Seeed's factory bootloader, and goes dark when the application starts. A board opts in by listing pins in `DFU_INDICATOR_PINS` in its `board.h`; the bootloader drives them to `LED_STATE_ON` as plain GPIO when DFU starts, and `board_teardown()` releases them. Verified on an X1 entering DFU by the button hold, a factory erase, and `meshtastic --enter-dfu`.
 - The 6 minute idle exit is restarted only by an accepted UF2 block, USB enumeration, and BLE or serial DFU traffic. UF2 drive reads and the host's own FAT writes no longer count, so a host that keeps a mounted drive busy cannot hold a board with a valid application in DFU.
 
 ## 2.6.1

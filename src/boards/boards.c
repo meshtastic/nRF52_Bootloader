@@ -401,6 +401,16 @@ void led_tick(void) {
   #endif
 }
 
+#ifdef DFU_INDICATOR_PINS
+void dfu_indicator_on(void) {
+  static uint8_t const pins[] = DFU_INDICATOR_PINS;
+  for (size_t i = 0; i < sizeof(pins); i++) {
+    nrf_gpio_cfg_output(pins[i]);
+    nrf_gpio_pin_write(pins[i], LED_STATE_ON);
+  }
+}
+#endif
+
 static uint32_t rgb_color;
 static bool temp_color_active = false;
 

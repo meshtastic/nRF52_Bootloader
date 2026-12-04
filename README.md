@@ -282,6 +282,8 @@ This bootloader is based on Adafruit 0.9.2; RAK Wireless's official one is based
 
 The SenseCAP Card Tracker T1000-E and MeshTracker X1 have a single user button, and RESET is wired to the MCU reset pin rather than a second button, so **double-press reset does not work**. From **OTAFIX 2.5** both enter UF2 mode by hold: with USB connected, hold the button while the device boots and keep holding for about 3 seconds. The drive mounts a few seconds later. Releasing the button before then boots the application as normal.
 
+On the MeshTracker X1 the LED is solid white for as long as the board is in DFU, whether it got there by the button hold, a factory erase, or the application, and goes dark when the application starts. Bootloaders up to 2.6.1 leave it off.
+
 A short press does not enter DFU; the hold has to run through boot. A hold while the application is running belongs to the application (on the T1000-E a long press powers off). To boot with the button held, power on with the button down, or reboot from a client while holding it.
 
 To leave DFU mode, eject the drive (`eject`, `udisksctl power-off`, or Finder/Explorer "Safely Remove"): the bootloader boots the application. Copying a `.uf2` across also reboots the board. With no valid application, an eject brings the drive back (2.6.0 and later). Unplugging does not leave DFU; on battery the board stays in the bootloader until the 6-minute inactivity timeout boots a valid application (2.6.0 and later).

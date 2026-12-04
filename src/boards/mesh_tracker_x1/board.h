@@ -30,20 +30,18 @@
 /*------------------------------------------------------------------*/
 /* LED
  *------------------------------------------------------------------*/
-/* The X1 carries an RGB LED, but LEDS_NUMBER is 0 and the bootloader drives no
- * status LED of its own, so it shows nothing during DFU. Wiring the pins up as
- * this repo's RGB status LED (LED_RGB_RED_PIN / _GREEN_PIN / _BLUE_PIN, which
- * PWM-drive the DFU state colours) is a wanted follow-up, but not a one-line
- * change: no board in the tree defines LED_RGB_RED_PIN today, so
- * led_pwm_duty_cycle()'s output polarity is unexercised, and led_pwm_teardown()
- * is gated on LEDS_NUMBER > 0 -- wiring the pins as-is would leave PWM0 owning
- * P0.3/24/28 at app jump and kill the application's own LEDs. Polarity itself
- * is not the blocker; firmware's variant.h gives LED_STATE_ON 1. */
+/* One active-high RGB LED. DFU holds all three channels on as plain GPIO, which
+ * shows white, matching Seeed's factory bootloader and the Seeed wiki. The pins
+ * are not wired up as LED_RGB_*_PIN: that path PWM-drives them without setting
+ * the sequence polarity bit, which inverts on an active-high LED, and
+ * led_pwm_teardown() is gated on LEDS_NUMBER > 0, so PWM0 would still own the
+ * pins at app jump. */
 #define LEDS_NUMBER           0
 #define LED_RED_PIN           _PINNUM(0, 3)   // Red
 #define LED_GREEN_PIN         _PINNUM(0, 24)  // Green
 #define LED_BLUE_PIN          _PINNUM(0, 28)  // Blue
 #define LED_STATE_ON          1
+#define DFU_INDICATOR_PINS    { LED_RED_PIN, LED_GREEN_PIN, LED_BLUE_PIN }
 
 /*------------------------------------------------------------------*/
 /* BUTTON
