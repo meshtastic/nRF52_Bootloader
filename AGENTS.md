@@ -13,7 +13,7 @@ Canonical guidance for AI coding agents and maintainers working in this repo.
    Architecture section below assumes it.
 2. The rest of `README.md` — boards supported, installation, the Meshtastic
    Android in-app upgrade flow, troubleshooting.
-3. `CONTRIBUTING.md` — dev setup, PR process, adding a new board.
+3. `CONTRIBUTING.md` — dev setup, PR process, adding a new board, releasing.
 4. `changelog.md` — version history (`2.6.0` and the `OTAFIX 2.x` entries at
    the top; everything below predates the OTAFIX fork).
 5. The design invariants and gotchas below — do not violate them.
@@ -206,6 +206,18 @@ Branch protection on `master` requires `set-matrix` and one
 `build (<board>)` context per board, by literal name. **Adding, removing, or renaming
 a board changes those context names** — branch protection does not update
 itself; a human has to edit it too.
+
+### Releasing
+
+The steps are in [CONTRIBUTING.md's Releasing section](./CONTRIBUTING.md#releasing).
+Creating the release and merging the `api` and Meshtastic-Apple PRs that
+follow it are a maintainer's call; ask before each. The `api` manifest gates
+a bootloader write on users' devices, so before its sync PR merges, hash the
+release's `update-*.uf2` and `.zip` assets and confirm each digest in the
+diff matches the asset named for its own board slug; the `api` validator
+checks format, not which board a digest belongs to. Release notes follow the previous release: Fixes and
+Changes bullets with PR numbers, one line on the hardware each change was
+tested on, and a link to the changelog entry.
 
 ## Gotchas
 

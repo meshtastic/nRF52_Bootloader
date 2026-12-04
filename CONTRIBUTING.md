@@ -112,6 +112,38 @@ new directory up on its own. Mention it in the PR so it is not forgotten.
 - Keep PRs scoped to one change. A board addition, a docs fix, and a CI
   tweak are three PRs, not one.
 
+## Releasing
+
+1. Open a docs PR that renames `## Unreleased` in `changelog.md` to the new
+   version and updates the README's "Current release" line (#113 is the
+   shape), and merge it. A release leaves no `## Unreleased` heading, so the
+   first change merged after it adds one at the top of the changelog.
+2. Create a GitHub release on that merge commit. The tag is a bare `x.y.z`
+   with no `v`, since the Makefile reads the version from it:
+
+   ```sh
+   gh release create 2.6.2 --target <merge-sha> --title 2.6.2 --notes-file notes.md --latest
+   ```
+
+   Creating the release runs CI's `release` job, which builds every board
+   and attaches its `.zip`, `.hex` and `update-*.uf2` plus
+   `meshtastic_factory_erase.uf2`. Wait for that run to finish and check
+   there are three assets per board directory under `src/boards/` plus the
+   erase file.
+3. Point the apps at it:
+   - Run the [Sync maintenance UF2 manifest](https://github.com/meshtastic/api/actions/workflows/sync-maintenance-uf2.yml)
+     workflow in `meshtastic/api` with the tag. It opens a PR that moves
+     `data/maintenanceUf2.json` to the new tag and digests. That PR is
+     opened by Actions, so no CI runs on it: run
+     `pnpm validate:maintenance-uf2` on its branch before merging, and
+     confirm a new board's Board-ID on hardware first. The Android app
+     reads this manifest from the API.
+   - Meshtastic-Apple bundles its own copy: `bundledReleaseTag` and the
+     digests in `Meshtastic/Model/Firmware/MaintenanceUF2.swift`, and the
+     `auditedPairings` prefixes in `MeshtasticTests/MaintenanceUF2Tests.swift`,
+     all taken from the api PR (Meshtastic-Apple#2980 is the shape).
+4. Close the issues the release fixes.
+
 ## Code of Conduct and security
 
 This project follows the
