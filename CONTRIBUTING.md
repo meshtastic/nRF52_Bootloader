@@ -79,6 +79,11 @@ are open examples. To actually submit the board yourself:
      skipped. A host eject leaves DFU on every board, which is the only
      way out when there is no reset button. `t1000_e` and
      `mesh_tracker_x1` are the examples.
+   - `DFU_INDICATOR_PINS`, a brace list of pins, for a board whose LED
+     is not a PWM status LED: the bootloader drives each pin to
+     `LED_STATE_ON` as plain GPIO for as long as DFU runs, and
+     `board_teardown()` releases them before the application starts.
+     `mesh_tracker_x1` lists its three RGB pins, which shows white.
    - Without `BUTTON_DFU_HOLD`, a `BUTTON_DFU` held through reset enters
      BLE OTA mode, never UF2 mode. `BUTTON_PULL` must match the board's
      wiring or the button reads as never (or always) pressed.

@@ -101,6 +101,15 @@ void led_pwm_enable(uint32_t led_index);
 void led_state(uint32_t state);
 void led_tick(void);
 
+// Boards that define DFU_INDICATOR_PINS hold those pins at LED_STATE_ON for as
+// long as DFU runs. board_teardown() resets every pin, so they go dark before
+// the application starts.
+#ifdef DFU_INDICATOR_PINS
+void dfu_indicator_on(void);
+#else
+static inline void dfu_indicator_on(void) {}
+#endif
+
 //--------------------------------------------------------------------+
 // BUTTONS
 //--------------------------------------------------------------------+
