@@ -84,8 +84,11 @@ SECTIONS
   /* No init RAM section in bootloader. Used for bond information exchange. */
   .noinit(NOLOAD) :
   {
-
+    KEEP(*(.noinit.dfu_peer))
+    *(.noinit*)
   } > NOINIT
+
+  ASSERT(m_dfu_peer == ORIGIN(NOINIT), "BLE DFU peer data must start NOINIT, where the application writes it")
 
   .fault_record (NOLOAD) :
   {
