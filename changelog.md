@@ -6,7 +6,7 @@ provenance.
 
 ## Unreleased
 
-- The BLE OTA DFU bootloader accepts the peer data the application hands over, so a bonded phone that starts an update keeps its bond: the bootloader keeps the application's address, lets only that phone connect and encrypts with its keys. The peer data and its CRC were two variables whose order the compiler chose; release builds put the CRC first, while the application (Adafruit `BLEDfu`) writes it at +60, so the data never matched and the bootloader advertised openly at address + 1. They are one struct now, with the CRC at +60. Without peer data the bootloader still advertises openly at address + 1; with peer data from an unbonded connection it keeps the application's address and lets any phone connect. Fixes #115.
+- The BLE OTA DFU bootloader accepts the peer data the application hands over, so a bonded phone that starts an update keeps its bond: the bootloader keeps the application's address, lets only that phone connect and encrypts with its keys. The peer data and its CRC were two variables whose order the compiler chose; release builds put the CRC first, while the application (Adafruit `BLEDfu`) writes it at +60, so the data never matched and the bootloader advertised openly at address + 1. They are one struct now, with the CRC at +60, in a section that the linker scripts place first in NOINIT and check at link time. Without peer data the bootloader still advertises openly at address + 1; with peer data from an unbonded connection it keeps the application's address and lets any phone connect. Fixes #115.
 
 ## 2.6.2
 

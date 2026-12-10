@@ -44,8 +44,9 @@
 #include "nrf_error.h"
 #include "crc16.h"
 
-// One object, the only one in .noinit, so it starts NOINIT with the CRC at +60, as Adafruit BLEDfu writes
-// it. As two variables the compiler picked the order: the CRC came first with Arm GNU 12, last with gcc 9.
+// One object with the CRC at +60, as Adafruit BLEDfu writes it. As two variables the compiler picked the order:
+// the CRC came first with Arm GNU 12, last with gcc 9. Its own section goes first in NOINIT, where the
+// application writes it; the linker scripts assert that.
 typedef struct
 {
     dfu_ble_peer_data_t data;
@@ -54,7 +55,7 @@ typedef struct
 
 _Static_assert(offsetof(dfu_ble_peer_handoff_t, crc) == 60, "peer data layout of Adafruit BLEDfu");
 
-__attribute__((section(".noinit"))) static dfu_ble_peer_handoff_t m_peer;
+__attribute__((section(".noinit.dfu_peer"))) static dfu_ble_peer_handoff_t m_peer;
 
 
 /**@brief Function for setting the peer data from application in bootloader before reset.
