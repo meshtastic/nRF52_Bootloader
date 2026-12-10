@@ -55,7 +55,7 @@ typedef struct
 
 _Static_assert(offsetof(dfu_ble_peer_handoff_t, crc) == 60, "peer data layout of Adafruit BLEDfu");
 
-__attribute__((section(".noinit.dfu_peer"))) dfu_ble_peer_handoff_t m_dfu_peer;
+__attribute__((section(".noinit.dfu_peer"))) static dfu_ble_peer_handoff_t m_peer;
 
 
 /**@brief Function for setting the peer data from application in bootloader before reset.
@@ -73,7 +73,7 @@ static uint32_t dfu_ble_peer_data_set(dfu_ble_peer_data_t * p_peer_data)
     }
 
     uint32_t src = (uint32_t)p_peer_data;
-    uint32_t dst = (uint32_t)&m_dfu_peer.data;
+    uint32_t dst = (uint32_t)&m_peer.data;
     // Calculating length in order to check if destination is residing inside source.
     // Source inside the the destination (calculation underflow) is safe a source is read before 
     // written to destination so that when destination grows into source, the source data is no 
@@ -102,7 +102,7 @@ static uint32_t dfu_ble_peer_data_set(dfu_ble_peer_data_t * p_peer_data)
         memcpy((void *)dst, (void *)src, sizeof(dfu_ble_peer_data_t));
     }
 
-    m_dfu_peer.crc = crc16_compute((uint8_t *)&m_dfu_peer.data, sizeof(m_dfu_peer.data), NULL);
+    m_peer.crc = crc16_compute((uint8_t *)&m_peer.data, sizeof(m_peer.data), NULL);
 
     return NRF_SUCCESS;
 }
@@ -221,16 +221,16 @@ uint32_t dfu_ble_peer_data_get(dfu_ble_peer_data_t * p_peer_data)
         return NRF_ERROR_NULL;
     }
 
-    crc = crc16_compute((uint8_t *)&m_dfu_peer.data, sizeof(m_dfu_peer.data), NULL);
-    if (crc != m_dfu_peer.crc)
+    crc = crc16_compute((uint8_t *)&m_peer.data, sizeof(m_peer.data), NULL);
+    if (crc != m_peer.crc)
     {
         return NRF_ERROR_INVALID_DATA;
     }
 
-    *p_peer_data = m_dfu_peer.data;
+    *p_peer_data = m_peer.data;
 
     // corrupt CRC to invalidate shared information.
-    m_dfu_peer.crc++;
+    m_peer.crc++;
 
     return NRF_SUCCESS;
 }
