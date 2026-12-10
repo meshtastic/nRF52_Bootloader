@@ -83,7 +83,7 @@ In OTA DFU mode, devices advertise a board-specific name instead of the generic 
 | Seeed WioTracker L1 Pro 1W   | `WTLP_DFU`               |
 | XIAO NRF52 BLE / SENSE       | `XIAO_DFU`               |
 
-The device advertises at the application's BLE address plus one and exposes its bootloader version through the Device Information Service (firmware revision, `0x2A26`).
+The device advertises at the application's BLE address plus one and exposes its bootloader version through the Device Information Service (firmware revision, `0x2A26`). When the application hands over the connected phone's peer data before the reset, as Meshtastic firmware does for an update started from the app, the bootloader keeps the application's address instead, and for a bonded phone only that phone can connect.
 
 ---
 

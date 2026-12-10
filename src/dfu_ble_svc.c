@@ -39,23 +39,22 @@
  */
 
 #include "dfu_ble_svc.h"
+#include <stddef.h>
 #include <string.h>
 #include "nrf_error.h"
 #include "crc16.h"
 
-#if defined ( __CC_ARM )
-  static dfu_ble_peer_data_t m_peer_data __attribute__((section("NoInit"), zero_init));            /**< This variable should be placed in a non initialized RAM section in order to be valid upon soft reset from application into bootloader. */
-  static uint16_t            m_peer_data_crc __attribute__((section("NoInit"), zero_init));        /**< CRC variable to ensure the integrity of the peer data provided. */
+// One object, the only one in .noinit, so it starts NOINIT with the CRC at +60, as Adafruit BLEDfu writes
+// it. As two variables the compiler picked the order: the CRC came first with Arm GNU 12, last with gcc 9.
+typedef struct
+{
+    dfu_ble_peer_data_t data;
+    uint16_t            crc;
+} dfu_ble_peer_handoff_t;
 
-#elif defined ( __GNUC__ )
-  __attribute__((section(".noinit"))) static dfu_ble_peer_data_t m_peer_data;                      /**< This variable should be placed in a non initialized RAM section in order to be valid upon soft reset from application into bootloader. */
-  __attribute__((section(".noinit"))) static uint16_t            m_peer_data_crc;                  /**< CRC variable to ensure the integrity of the peer data provided. */
+_Static_assert(offsetof(dfu_ble_peer_handoff_t, crc) == 60, "peer data layout of Adafruit BLEDfu");
 
-#elif defined ( __ICCARM__ )
-  __no_init static dfu_ble_peer_data_t m_peer_data     @ 0x20003F80;                               /**< This variable should be placed in a non initialized RAM section in order to be valid upon soft reset from application into bootloader. */
-  __no_init static uint16_t            m_peer_data_crc @ 0x20003F80 + sizeof(dfu_ble_peer_data_t); /**< CRC variable to ensure the integrity of the peer data provided. */
-
-#endif
+__attribute__((section(".noinit"))) static dfu_ble_peer_handoff_t m_peer;
 
 
 /**@brief Function for setting the peer data from application in bootloader before reset.
@@ -73,7 +72,7 @@ static uint32_t dfu_ble_peer_data_set(dfu_ble_peer_data_t * p_peer_data)
     }
 
     uint32_t src = (uint32_t)p_peer_data;
-    uint32_t dst = (uint32_t)&m_peer_data;
+    uint32_t dst = (uint32_t)&m_peer.data;
     // Calculating length in order to check if destination is residing inside source.
     // Source inside the the destination (calculation underflow) is safe a source is read before 
     // written to destination so that when destination grows into source, the source data is no 
@@ -102,7 +101,7 @@ static uint32_t dfu_ble_peer_data_set(dfu_ble_peer_data_t * p_peer_data)
         memcpy((void *)dst, (void *)src, sizeof(dfu_ble_peer_data_t));
     }
 
-    m_peer_data_crc = crc16_compute((uint8_t *)&m_peer_data, sizeof(m_peer_data), NULL);
+    m_peer.crc = crc16_compute((uint8_t *)&m_peer.data, sizeof(m_peer.data), NULL);
 
     return NRF_SUCCESS;
 }
@@ -221,16 +220,16 @@ uint32_t dfu_ble_peer_data_get(dfu_ble_peer_data_t * p_peer_data)
         return NRF_ERROR_NULL;
     }
 
-    crc = crc16_compute((uint8_t *)&m_peer_data, sizeof(m_peer_data), NULL);
-    if (crc != m_peer_data_crc)
+    crc = crc16_compute((uint8_t *)&m_peer.data, sizeof(m_peer.data), NULL);
+    if (crc != m_peer.crc)
     {
         return NRF_ERROR_INVALID_DATA;
     }
 
-    *p_peer_data = m_peer_data;
+    *p_peer_data = m_peer.data;
 
     // corrupt CRC to invalidate shared information.
-    m_peer_data_crc++;
+    m_peer.crc++;
 
     return NRF_SUCCESS;
 }
