@@ -132,7 +132,11 @@ scheduler on its own bound, and any other rejection reports its own code.
 `dfu_transport_ble.c` resets the DFU session state on an unexpected
 disconnect (`session_reset()`) and restarts advertising, so a central that
 dropped mid-transfer can send a fresh START_DFU without the board being
-reset. `screen.c`/`images.c` render the DFU UF2/BLE-OTA screens, active
+reset. On START_DFU it asks once for its PPCP (15-30 ms) when the live
+interval is above 30 ms: BlueZ never reads the PPCP and picks about 100 ms,
+while a phone has set its own priority by then and keeps it. The request is
+fire-and-forget; never put it under `APP_ERROR_CHECK`, since a BUSY return
+would reset the board. `screen.c`/`images.c` render the DFU UF2/BLE-OTA screens, active
 only when the board names a display bus (`DISPLAY_PIN_SCK` or
 `DISPLAY_PIN_SDA`, see `board.h` above). The I2C OLED path probes 0x3C and
 0x3D and reads the controller type off the panel, so a missing panel only
