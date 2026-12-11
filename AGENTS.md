@@ -136,8 +136,8 @@ disconnect (`session_reset()`) and restarts advertising, so a central that
 dropped mid-transfer can send a fresh START_DFU without the board being
 reset. On START_DFU it asks once for its PPCP (15 ms, the shortest Apple
 centrals accept) when the live interval is longer: BlueZ never reads the
-PPCP and picks about 100 ms,
-while a phone has set its own priority by then and keeps it. The request is
+PPCP and picks about 100 ms, and a link already at 15 ms or less is left
+alone. The central may refuse, so the request is best effort. It is
 fire-and-forget; never put it under `APP_ERROR_CHECK`, since a BUSY return
 would reset the board. The packet receipt is the host's only flow control, so
 it goes out only once every accepted packet is in flash, and RECEIVE_IMAGE
