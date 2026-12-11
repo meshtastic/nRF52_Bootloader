@@ -141,6 +141,8 @@ static uint8_t          m_flash_busy_kicks;                           /**< BUSY 
  */
 static uint32_t cmd_process(void);
 
+static void flash_retry_kick(void * p_event_data, uint16_t event_size);
+
 
 /**
  * @brief Function for notifying application of any errors.
@@ -315,7 +317,8 @@ static uint32_t cmd_queue_enqueue(uint8_t             opcode,
             retval = cmd_process();
             if (retval == NRF_ERROR_BUSY)
             {
-                // In case of busy error code, it is possible to attempt to access flash.
+                // Re-issue from the scheduler: the DFU transport waits for stores before asking for more data.
+                (void) app_sched_event_put(NULL, 0, flash_retry_kick);
                 retval = NRF_SUCCESS;
             }
         }
@@ -349,7 +352,8 @@ static uint32_t cmd_queue_dequeue(void)
             // acceptable, but any other error needs to be indicated.
             if (retval == NRF_ERROR_BUSY)
             {
-                // In case of busy error code, it is possible to attempt to access flash.
+                // Re-issue from the scheduler: the DFU transport waits for stores before asking for more data.
+                (void) app_sched_event_put(NULL, 0, flash_retry_kick);
                 retval = NRF_SUCCESS;
             }
         }

@@ -127,7 +127,9 @@ SoftDevice reports as timed out (`NRF_EVT_FLASH_OPERATION_ERROR`) from an
 `app_timer`, every `FLASH_RETRY_DELAY_MS` (100 ms) up to `FLASH_RETRY_LIMIT`
 (20) times, and reports `NRF_ERROR_TIMEOUT` after that, which the DFU
 callbacks treat as fatal; a `NRF_ERROR_BUSY` rejection re-issues through the
-scheduler on its own bound, and any other rejection reports its own code.
+scheduler on its own bound, including on first issue, and any other rejection
+reports its own code. `PSTORAGE_CMD_QUEUE_SIZE` is at least the HCI RX pool
+(a static assert in `dfu_transport_ble.c`), so a lazy erase always finds a slot.
 
 `dfu_transport_ble.c` resets the DFU session state on an unexpected
 disconnect (`session_reset()`) and restarts advertising, so a central that
@@ -137,7 +139,10 @@ centrals accept) when the live interval is longer: BlueZ never reads the
 PPCP and picks about 100 ms,
 while a phone has set its own priority by then and keeps it. The request is
 fire-and-forget; never put it under `APP_ERROR_CHECK`, since a BUSY return
-would reset the board. `screen.c`/`images.c` render the DFU UF2/BLE-OTA screens, active
+would reset the board. The packet receipt is the host's only flow control, so
+it goes out only once every accepted packet is in flash, and RECEIVE_IMAGE
+success only once no store is in flight; sent on accept, CoreBluetooth at
+15 ms fills the store path and the transfer fails. `screen.c`/`images.c` render the DFU UF2/BLE-OTA screens, active
 only when the board names a display bus (`DISPLAY_PIN_SCK` or
 `DISPLAY_PIN_SDA`, see `board.h` above). The I2C OLED path probes 0x3C and
 0x3D and reads the controller type off the panel, so a missing panel only
