@@ -132,8 +132,9 @@ scheduler on its own bound, and any other rejection reports its own code.
 `dfu_transport_ble.c` resets the DFU session state on an unexpected
 disconnect (`session_reset()`) and restarts advertising, so a central that
 dropped mid-transfer can send a fresh START_DFU without the board being
-reset. On START_DFU it asks once for its PPCP (15-30 ms) when the live
-interval is above 30 ms: BlueZ never reads the PPCP and picks about 100 ms,
+reset. On START_DFU it asks once for its PPCP (15 ms, the shortest Apple
+centrals accept) when the live interval is longer: BlueZ never reads the
+PPCP and picks about 100 ms,
 while a phone has set its own priority by then and keeps it. The request is
 fire-and-forget; never put it under `APP_ERROR_CHECK`, since a BUSY return
 would reset the board. `screen.c`/`images.c` render the DFU UF2/BLE-OTA screens, active
