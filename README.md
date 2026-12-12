@@ -33,6 +33,7 @@ The application uses Nordic's **SoftDevice**, a precompiled Bluetooth stack vend
 | Heltec T096 | `heltec_t096` | S140 6.1.1 | SPI TFT |
 | Heltec T1 | `heltec_t1` | S140 6.1.1 | SPI TFT |
 | Heltec T114 / HT-nRF5262 | `heltec_t114` | S140 6.1.1 | SPI TFT |
+| KeiMesh ([See note](#notes-on-keimesh)) | `keimesh` | S140 6.1.1 | I2C OLED |
 | LilyGO T-Echo | `lilygo_techo` | S140 6.1.1 | |
 | Minewsemi MX25LE01 | `minewsemi_mx25le01` | S140 7.3.0 | |
 | MuziWorks Base Uno / Base Duo / Superbase | `muzi_base` | S140 6.1.1 | |
@@ -68,6 +69,7 @@ In OTA DFU mode, devices advertise a board-specific name instead of the generic 
 | Heltec T096                  | `T096_DFU`               |
 | Heltec T1                    | `T1_DFU`                 |
 | Heltec T114                  | `T114_DFU`               |
+| KeiMesh                      | `KEIM_DFU`               |
 | LILYGO T-Echo                | `LGTE_DFU`               |
 | Minewsemi MX25LE01           | `MX25_DFU`               |
 | MuziWorks Base / Superbase   | `MUZI_DFU`               |
@@ -265,6 +267,14 @@ Recommended settings (these may change; feel free to experiment and report findi
 </table>
 
 ---
+
+## Notes on KeiMesh
+
+The KeiMesh kit is built on a ProMicro NRF52840 with a buzzer on P1.00, the pin `promicro_nrf52840` reads as its DFU button. Use `keimesh` instead: its button is P0.08, which the KeiMesh board leaves unconnected, so the buzzer cannot put the board into DFU at boot.
+
+To reach BLE OTA DFU without a working application, short ProMicro pins 3 (P0.08) and 4 (GND) while resetting or powering up. The board advertises as `KEIM_DFU`. The DFU screen is the kit's SH1106; the bootloader turns on the ProMicro's switched VCC (P0.13) that powers it.
+
+Both bootloaders share USB `239A:00B3`, so each accepts the other's `update-` file. Installing `promicro_nrf52840` on a KeiMesh puts the button back on the buzzer pin.
 
 ## Notes on Xiao NRF52840 BLE
 

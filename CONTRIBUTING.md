@@ -72,7 +72,8 @@ are open examples. To actually submit the board yourself:
      address, 0x3C by default; the bootloader probes it and its sibling).
      Never both buses: `boards.h` rejects it. `DISPLAY_TITLE` is the board name on the first line and
      `BANNER_TEXT` the last line. A board whose OLED is optional still opts
-     in; a missing panel only means no picture.
+     in; a missing panel only means no picture. `DISPLAY_ROTATE_180` turns
+     an I2C OLED picture upside down, for a panel mounted the other way up.
    - `BUTTON_DFU_HOLD` and `BUTTON_DFU_HOLD_MS` for a board with one button
      and no usable RESET button: holding that button through boot enters
      UF2 mode, and the momentary `BUTTON_DFU`/`BUTTON_FRESET` checks are
