@@ -43,8 +43,8 @@ jobs:
   # The factory-erase UF2 is one file for every board, so it is checked in and
   # attached once by the `release` job rather than by each per-board build
   # job, which would race deleting and re-uploading the same asset name.
-  # Not a required status check on master unless a human adds it to branch
-  # protection.
+  # Not a required status check on master unless a human adds it to the
+  # master ruleset.
   factory-erase-uf2:
     runs-on: ubuntu-latest
     permissions:
@@ -96,6 +96,23 @@ jobs:
         name: ${{ matrix.board }}
         path: _bin/${{ matrix.board }}
         retention-days: ${{ github.event_name == 'release' && 90 || 1 }}
+
+  # The one required check that covers every board, so adding a board needs no
+  # settings edit. always() makes a failed or skipped build fail this job
+  # instead of skipping it, which a required check would read as passing.
+  build-ok:
+    needs: [set-matrix, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every board built
+        env:
+          MATRIX: ${{ needs.set-matrix.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "set-matrix: $MATRIX, build: $BUILD"
+          [ "$MATRIX" = success ] && [ "$BUILD" = success ]
 
   # The only job with write access. It runs no repo code: it re-uploads the
   # build jobs' artifacts and the checked-in factory-erase file.

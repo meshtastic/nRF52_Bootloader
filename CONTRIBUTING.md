@@ -99,16 +99,14 @@ are open examples. To actually submit the board yourself:
    The release's `api` entries need both (see [Releasing](#releasing)).
 8. The PR template has a checklist for exactly this; fill it in.
 
-A note on required checks: branch protection on `master` lists one
-`build (<board>)` check per board by name, so a PR that adds a board cannot
-merge until a maintainer adds its check to that list. CI itself picks the
-new directory up on its own. Mention it in the PR so it is not forgotten.
+CI picks the new directory up on its own, and the required `build-ok` check
+covers its build, so no settings change is needed.
 
 ## Pull requests
 
 - CI (`.github/workflows/githubci.yml`) builds every board in the matrix on
-  every PR. Branch protection on `master` requires all of those checks to
-  pass before merge.
+  every PR. The `master` ruleset requires `build-ok`, which passes only when
+  every board built.
 - Recent commit history is
   [Conventional Commits](https://www.conventionalcommits.org/)-style
   (`docs:`, `ci:`, `chore:`, etc.); older history (pre-fork) is looser —
