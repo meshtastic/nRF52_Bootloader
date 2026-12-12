@@ -1137,8 +1137,13 @@ bool board_display_init(void) {
       _sh1106 ? 0xAD : 0x8D, _sh1106 ? 0x8B : 0x14,
       // SSD1306 page addressing; page mode is the SH1106's only mode.
       0x20, 0x02,
+#ifdef DISPLAY_ROTATE_180
+      0xA0,                             // segment remap: column 0 -> SEG0
+      0xC0,                             // COM scan direction: normal
+#else
       0xA1,                             // segment remap: column 127 -> SEG0
       0xC8,                             // COM scan direction: reversed
+#endif
 #if DISPLAY_HEIGHT >= 64
       0xDA, 0x12,                       // COM pins: alternative, no remap
 #else

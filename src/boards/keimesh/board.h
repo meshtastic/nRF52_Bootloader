@@ -76,6 +76,9 @@
 #define DISPLAY_WIDTH         128
 #define DISPLAY_HEIGHT        64
 
+// The KeiMesh panel reads upside down in the default orientation.
+#define DISPLAY_ROTATE_180
+
 #define DISPLAY_TITLE         "KeiMesh"
 
 //--------------------------------------------------------------------+

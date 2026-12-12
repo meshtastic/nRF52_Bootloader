@@ -136,6 +136,12 @@ bool is_ota(void);
 #define BOARD_HAS_DISPLAY   1
 #endif
 
+// DISPLAY_ROTATE_180 flips the I2C OLED's segment and COM scan; the TFT path
+// does not read it.
+#if defined(DISPLAY_ROTATE_180) && !defined(DISPLAY_PIN_SDA)
+#error "DISPLAY_ROTATE_180 applies only to an I2C OLED (DISPLAY_PIN_SDA)"
+#endif
+
 // Mono (1bpp paged) panels vs 16-bit color TFTs.
 #if defined(DISPLAY_CONTROLLER_SSD1306) || defined(DISPLAY_CONTROLLER_SH1106)
 #define DISPLAY_MONO        1
