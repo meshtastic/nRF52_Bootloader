@@ -9,6 +9,7 @@
   - [ ] Tested on real hardware, not just compiled
   - [ ] Link to allocated VID/PID provided, if applicable
   - [ ] `UF2_BOARD_ID` in `board.h` follows the [UF2 spec](https://github.com/microsoft/uf2#files-exposed-by-bootloaders) format
+  - [ ] Meshtastic firmware target named, plus the board whose VID/PID it reuses, if any
 
 *Checklist items that don't apply to your PR can be deleted.*
 
