@@ -272,7 +272,7 @@ Recommended settings (these may change; feel free to experiment and report findi
 
 The KeiMesh kit is built on a ProMicro NRF52840 with a buzzer on P1.00, the pin `promicro_nrf52840` reads as its DFU button. Use `keimesh` instead: its button is P0.08, which the KeiMesh board leaves unconnected, so the buzzer cannot put the board into DFU at boot.
 
-To reach BLE OTA DFU without a working application, short ProMicro pins 3 (P0.08) and 4 (GND) while resetting or powering up. The board advertises as `KEIM_DFU`. The DFU screen is the kit's SSD1306; the bootloader turns on the ProMicro's switched VCC (P0.13) that powers it.
+To reach BLE OTA DFU without a working application, short ProMicro pins 3 (P0.08) and 4 (GND) while resetting or powering up. The board advertises as `KEIM_DFU`. The DFU screen is the kit's SH1106; the bootloader turns on the ProMicro's switched VCC (P0.13) that powers it.
 
 Both bootloaders share USB `239A:00B3`, so each accepts the other's `update-` file. Installing `promicro_nrf52840` on a KeiMesh puts the button back on the buzzer pin.
 

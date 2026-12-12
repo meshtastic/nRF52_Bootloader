@@ -60,9 +60,9 @@
 #define BUTTON_PULL       NRF_GPIO_PIN_PULLUP
 
 /*------------------------------------------------------------------*/
-/* DISPLAY - SSD1306 OLED
+/* DISPLAY - SH1106 OLED
  *------------------------------------------------------------------*/
-#define DISPLAY_CONTROLLER_SSD1306
+#define DISPLAY_CONTROLLER_SH1106
 #define DISPLAY_I2C_ADDR      0x3C
 
 #define DISPLAY_PIN_SDA       _PINNUM(1, 4)
