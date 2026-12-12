@@ -75,10 +75,10 @@ The `Makefile` takes the board from `BOARD`: it includes
 `src/boards/$(BOARD)/board.mk`, puts `src/boards/$(BOARD)` on the include path
 for `board.h`, and compiles `pinconfig.c` on every MCU but the nRF52832. Other sources are
 listed explicitly, so a new file in a board directory is not compiled until the
-`Makefile` names it. The build and CI discover boards from the directory, but
-four hand-kept lists do not: the README's board table and BLE names table,
-the board dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml`, and branch
-protection's required checks (see CI below).
+`Makefile` names it. The build, CI and its required checks discover boards
+from the directory, but three hand-kept lists do not: the README's board
+table and BLE names table, and the board dropdown in
+`.github/ISSUE_TEMPLATE/bug_report.yml`.
 
 ### Core bootloader (`src/`)
 
@@ -212,10 +212,10 @@ retention (release runs keep 90). Only `release` holds `contents: write` —
 every job that runs repo code (`make`, `tools/`) is read-only with
 `persist-credentials: false`, so a PR cannot borrow a write token.
 
-Branch protection on `master` requires `set-matrix` and one
-`build (<board>)` context per board, by literal name. **Adding, removing, or renaming
-a board changes those context names** — branch protection does not update
-itself; a human has to edit it too.
+The `master` ruleset requires `set-matrix` and `build-ok`, which fails unless
+every `build (<board>)` job succeeded, so adding, removing or renaming a board
+needs no settings edit. Branch protection is that ruleset alone; there is no
+classic branch protection.
 
 ### Releasing
 
