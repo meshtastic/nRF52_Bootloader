@@ -142,11 +142,15 @@ new directory up on its own. Mention it in the PR so it is not forgotten.
      Android app reads this manifest from the API.
    - The sync lists a new board's assets as unmapped and adds nothing for
      it. Add its rows to `data/maintenanceUf2.json` by hand in that PR: the
-     `Board-ID:` from `INFO_UF2.TXT` on a mounted board in `otafixByBoardId`,
-     its firmware target in `otafixSupportedTargets` (and
-     `otafixBleDfuByTarget` for BLE OTA), and, for a board that reuses
-     another board's VID/PID, a `targetOverrides` entry under that board's
-     Board-ID, since a device still on that bootloader reports its Board-ID.
+     `Board-ID:` from `INFO_UF2.TXT` on a board running this release's
+     bootloader in `otafixByBoardId`, its firmware target in
+     `otafixSupportedTargets` (and `otafixBleDfuByTarget` for BLE OTA), and,
+     for a board that reuses another board's VID/PID, a `targetOverrides`
+     entry under that board's Board-ID, since a device still on that
+     bootloader reports its Board-ID. Then rerun
+     `pnpm tsx scripts/sync-maintenance-uf2.ts <tag>` on the branch: the sync
+     copies only files the manifest names, so this run vendors the new
+     board's files and pins them.
    - Meshtastic-Apple bundles its own copy: `bundledReleaseTag` and the
      digests in `Meshtastic/Model/Firmware/MaintenanceUF2.swift`, and the
      `auditedPairings` prefixes in `MeshtasticTests/MaintenanceUF2Tests.swift`,
