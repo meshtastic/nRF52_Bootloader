@@ -7,6 +7,8 @@ provenance.
 ## Unreleased
 
 - The BLE OTA DFU bootloader accepts the peer data the application hands over, so a bonded phone that starts an update keeps its bond: the bootloader keeps the application's address, lets only that phone connect and encrypts with its keys. The peer data and its CRC were two variables whose order the compiler chose; release builds put the CRC first, while the application (Adafruit `BLEDfu`) writes it at +60, so the data never matched and the bootloader advertised openly at address + 1. They are one struct now, with the CRC at +60, in a section that the linker scripts place first in NOINIT and check at link time. Without peer data the bootloader still advertises openly at address + 1; with peer data from an unbonded connection it keeps the application's address and lets any phone connect. Fixes #115.
+- BLE OTA DFU from a central that never asks for a short connection interval, such as a Linux host, need not run at the ~100 ms interval BlueZ picks. When the update starts on a link slower than 15 ms, the bootloader asks once for its preferred 15 ms, the shortest Apple centrals accept; the central may refuse, and a link already at 15 ms or less is left alone. A RAK4631 update from a Linux host streamed in 90 s instead of 467 s.
+- BLE OTA DFU paces the host by flash: each packet receipt goes out once the packets before it are stored, and the image counts as received once every store has completed, so a central sending at 15 ms, such as macOS, cannot overrun the store queue. A flash write the SoftDevice rejects as busy is retried, and the flash command queue is as deep as the receive pool.
 
 ## 2.6.2
 

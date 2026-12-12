@@ -30,6 +30,7 @@
 #include "ble_dis.h"
 #include "app_timer.h"
 #include "hci_mem_pool.h"
+#include "pstorage_platform.h"
 #include "bootloader.h"
 #include "dfu_ble_svc_internal.h"
 #include "nrf_delay.h"
@@ -47,8 +48,8 @@
 #define DEVICE_NAME                          "AdaDFU"                                                /**< Name of device. Will be included in the advertising data. */
 #endif //DEVICE_NAME
 
-#define MIN_CONN_INTERVAL                    (uint16_t)(MSEC_TO_UNITS(10, UNIT_1_25_MS))             /**< Minimum acceptable connection interval (10 milliseconds). */
-#define MAX_CONN_INTERVAL                    (uint16_t)(MSEC_TO_UNITS(30, UNIT_1_25_MS))             /**< Maximum acceptable connection interval (30 milliseconds). */
+#define MIN_CONN_INTERVAL                    (uint16_t)(MSEC_TO_UNITS(15, UNIT_1_25_MS))             /**< Minimum acceptable connection interval (15 milliseconds, the floor Apple centrals accept). */
+#define MAX_CONN_INTERVAL                    (uint16_t)(MSEC_TO_UNITS(15, UNIT_1_25_MS))             /**< Maximum acceptable connection interval (15 milliseconds; Apple accepts min = max = 15). */
 #define SLAVE_LATENCY                        0                                                       /**< Slave latency. */
 #define CONN_SUP_TIMEOUT                     (4 * 100)                                               /**< Connection supervisory timeout (4 seconds). */
 
@@ -109,10 +110,16 @@ static bool                 m_tear_down_in_progress  = false;                   
 static bool                 m_pkt_rcpt_notif_enabled = false;                                        /**< Variable to denote whether packet receipt notification has been enabled by the DFU controller.*/
 static uint16_t             m_conn_handle            = BLE_CONN_HANDLE_INVALID;                      /**< Handle of the current connection. */
 static bool                 m_is_advertising         = false;                                        /**< Variable to indicate if advertising is ongoing.*/
+static uint16_t             m_conn_interval;                                                         /**< The current connection's interval, in 1.25 ms units. */
 static dfu_ble_peer_data_t  m_ble_peer_data;                                                         /**< BLE Peer data exchanged from application on buttonless update mode. */
 static bool                 m_ble_peer_data_valid    = false;                                        /**< True if BLE Peer data has been exchanged from application. */
 static uint32_t             m_direct_adv_cnt         = APP_DIRECTED_ADV_TIMEOUT;                     /**< Counter of direct advertisements. */
 static uint8_t            * mp_final_packet;                                                         /**< Pointer to final data packet received. When callback for succesful packet handling is received from dfu bank handling a transfer complete response can be sent to peer. */
+static uint8_t              m_stores_in_flight;                                                      /**< Data buffers handed to flash whose store has not completed. */
+static bool                 m_rcpt_held;                                                             /**< A packet receipt is due once m_stores_in_flight drains. */
+static bool                 m_final_stored;                                                          /**< The final data packet is in flash; success is reported once m_stores_in_flight drains. */
+
+STATIC_ASSERT(PSTORAGE_CMD_QUEUE_SIZE >= HCI_RX_BUF_QUEUE_SIZE);
 
 
 static ble_gap_addr_t      const * m_whitelist[1];                                                  /**< List of peers in whitelist (only one) */
@@ -223,6 +230,40 @@ static ble_dfu_resp_val_t nrf_err_code_translate(uint32_t                  err_c
 }
 
 
+/**@brief     Sends the packet receipt once every accepted packet is in flash.
+ *
+ * @details   The receipt is the host's only flow control: sent on accept, a fast central refills the
+ *            store queue before flash drains it and the transfer fails.
+ */
+static void pkt_rcpt_notify(ble_dfu_t * p_dfu)
+{
+    if (m_stores_in_flight > 0)
+    {
+        m_rcpt_held = true;
+        return;
+    }
+
+    m_rcpt_held = false;
+    uint32_t err_code = ble_dfu_pkts_rcpt_notify(p_dfu, m_num_of_firmware_bytes_rcvd);
+    APP_ERROR_CHECK(err_code);
+}
+
+
+/**@brief     Hands one data buffer to flash. Its store can be reported before this returns. */
+static uint32_t data_pkt_store(dfu_update_packet_t * p_pkt)
+{
+    m_stores_in_flight++;
+
+    uint32_t err_code = dfu_data_pkt_handle(p_pkt);
+    if ((err_code != NRF_SUCCESS) && (err_code != NRF_ERROR_INVALID_LENGTH) && (m_stores_in_flight > 0))
+    {
+        m_stores_in_flight--;
+    }
+
+    return err_code;
+}
+
+
 /**@brief     Function for handling the callback events from the dfu module.
  *            Callbacks are expected when \ref dfu_data_pkt_handle has been executed.
  *
@@ -238,6 +279,11 @@ static void dfu_cb_handler(uint32_t packet, uint32_t result, uint8_t * p_data)
         uint32_t           err_code;
 
         case DATA_PACKET:
+            if (m_stores_in_flight > 0)
+            {
+                m_stores_in_flight--;
+            }
+
             if (result != NRF_SUCCESS)
             {
                 // Disconnect from peer.
@@ -253,10 +299,20 @@ static void dfu_cb_handler(uint32_t packet, uint32_t result, uint8_t * p_data)
                 err_code = hci_mem_pool_rx_consume(p_data);
                 APP_ERROR_CHECK(err_code);
 
-                // If the callback matches final data packet received then the peer is notified.
+                if (m_rcpt_held && m_stores_in_flight == 0)
+                {
+                    pkt_rcpt_notify(&m_dfu);
+                }
+
                 if (mp_final_packet == p_data)
                 {
-                    // Notify the DFU Controller about the success of the procedure.
+                    m_final_stored = true;
+                }
+
+                // Stores can complete out of order, so the image is in flash only once none are in flight.
+                if (m_final_stored && m_stores_in_flight == 0)
+                {
+                    m_final_stored = false;
                     err_code = ble_dfu_response_send(&m_dfu,
                                                      BLE_DFU_RECEIVE_APP_PROCEDURE,
                                                      BLE_DFU_RESP_VAL_SUCCESS);
@@ -467,7 +523,7 @@ static void accum_flush(ble_dfu_t * p_dfu)
     dfu_pkt.params.data_packet.packet_length = length / sizeof(uint32_t);
     dfu_pkt.params.data_packet.p_data_packet = (uint32_t *)mp_rx_buffer;
 
-    err_code = dfu_data_pkt_handle(&dfu_pkt);
+    err_code = data_pkt_store(&dfu_pkt);
 
     if (err_code == NRF_SUCCESS)
     {
@@ -508,6 +564,9 @@ static void session_reset(void)
     m_pkt_rcpt_notif_enabled     = false;
     m_pkt_type                   = PKT_TYPE_INVALID;
     mp_final_packet              = NULL;
+    m_stores_in_flight           = 0;
+    m_rcpt_held                  = false;
+    m_final_stored               = false;
     m_accum_len                  = 0;
     m_accum_active               = false;
     m_accum_bytes_pending        = 0;
@@ -558,9 +617,7 @@ static void app_data_process(ble_dfu_t * p_dfu, ble_dfu_evt_t * p_evt)
                 // Need to flush before sending PRN so byte count is accurate
                 PRINTF("OTA: PRN flush of accumulator\r\n");
                 accum_flush(p_dfu);
-                
-                err_code = ble_dfu_pkts_rcpt_notify(p_dfu, m_num_of_firmware_bytes_rcvd);
-                APP_ERROR_CHECK(err_code);
+                pkt_rcpt_notify(p_dfu);
 
                 m_pkt_notif_target_cnt = m_pkt_notif_target;
             }
@@ -618,7 +675,7 @@ static void app_data_process(ble_dfu_t * p_dfu, ble_dfu_evt_t * p_evt)
     dfu_pkt.params.data_packet.packet_length = length / sizeof(uint32_t);
     dfu_pkt.params.data_packet.p_data_packet = (uint32_t *)mp_rx_buffer;
 
-    err_code = dfu_data_pkt_handle(&dfu_pkt);
+    err_code = data_pkt_store(&dfu_pkt);
 
     if (err_code == NRF_SUCCESS)
     {
@@ -642,8 +699,7 @@ static void app_data_process(ble_dfu_t * p_dfu, ble_dfu_evt_t * p_evt)
 
             if (m_pkt_notif_target_cnt == 0)
             {
-                err_code = ble_dfu_pkts_rcpt_notify(p_dfu, m_num_of_firmware_bytes_rcvd);
-                APP_ERROR_CHECK(err_code);
+                pkt_rcpt_notify(p_dfu);
 
                 // Reset the counter for the number of firmware packets.
                 m_pkt_notif_target_cnt = m_pkt_notif_target;
@@ -743,6 +799,12 @@ static void on_dfu_evt(ble_dfu_t * p_dfu, ble_dfu_evt_t * p_evt)
             break;
 
         case BLE_DFU_START:
+            // A central that never asks for a short interval (BlueZ picks ~100 ms) would carry the whole image at
+            // it. By START a phone has set its own priority, so only a slower link is asked for the PPCP.
+            if (m_conn_interval > MAX_CONN_INTERVAL)
+            {
+                (void) sd_ble_gap_conn_param_update(m_conn_handle, NULL);
+            }
             m_pkt_type    = PKT_TYPE_START;
             m_update_mode = (uint8_t)p_evt->evt.ble_dfu_pkt_write.p_data[0];
             break;
@@ -928,6 +990,7 @@ static void on_ble_evt(ble_evt_t * p_ble_evt)
             dfu_activity();
             m_conn_handle    = p_ble_evt->evt.gap_evt.conn_handle;
             m_is_advertising = false;
+            m_conn_interval  = p_ble_evt->evt.gap_evt.params.connected.conn_params.max_conn_interval;
 
             // APP_ERROR_CHECK( sd_ble_gattc_exchange_mtu_request(m_conn_handle, BLEGATT_ATT_MTU_MAX) );
 
@@ -961,6 +1024,10 @@ static void on_ble_evt(ble_evt_t * p_ble_evt)
 
             m_conn_handle = BLE_CONN_HANDLE_INVALID;
 
+            break;
+
+        case BLE_GAP_EVT_CONN_PARAM_UPDATE:
+            m_conn_interval = p_ble_evt->evt.gap_evt.params.conn_param_update.conn_params.max_conn_interval;
             break;
 
         case BLE_GAP_EVT_SEC_PARAMS_REQUEST:
