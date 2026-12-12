@@ -93,7 +93,10 @@ are open examples. To actually submit the board yourself:
    and [BLE advertising names table](./README.md#ble-advertising-names), to
    the board dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml`, and to the
    unreleased section of `changelog.md`.
-7. The PR template has a checklist for exactly this; fill it in.
+7. Name in the PR the Meshtastic firmware target (the PlatformIO env) that
+   runs on the board and, if it reuses another board's VID/PID, that board.
+   The release's `api` entries need both (see [Releasing](#releasing)).
+8. The PR template has a checklist for exactly this; fill it in.
 
 A note on required checks: branch protection on `master` lists one
 `build (<board>)` check per board by name, so a PR that adds a board cannot
@@ -135,9 +138,15 @@ new directory up on its own. Mention it in the PR so it is not forgotten.
      workflow in `meshtastic/api` with the tag. It opens a PR that moves
      `data/maintenanceUf2.json` to the new tag and digests. That PR is
      opened by Actions, so no CI runs on it: run
-     `pnpm validate:maintenance-uf2` on its branch before merging, and
-     confirm a new board's Board-ID on hardware first. The Android app
-     reads this manifest from the API.
+     `pnpm validate:maintenance-uf2` on its branch before merging. The
+     Android app reads this manifest from the API.
+   - The sync lists a new board's assets as unmapped and adds nothing for
+     it. Add its rows to `data/maintenanceUf2.json` by hand in that PR: the
+     `Board-ID:` from `INFO_UF2.TXT` on a mounted board in `otafixByBoardId`,
+     its firmware target in `otafixSupportedTargets` (and
+     `otafixBleDfuByTarget` for BLE OTA), and, for a board that reuses
+     another board's VID/PID, a `targetOverrides` entry under that board's
+     Board-ID, since a device still on that bootloader reports its Board-ID.
    - Meshtastic-Apple bundles its own copy: `bundledReleaseTag` and the
      digests in `Meshtastic/Model/Firmware/MaintenanceUF2.swift`, and the
      `auditedPairings` prefixes in `MeshtasticTests/MaintenanceUF2Tests.swift`,
