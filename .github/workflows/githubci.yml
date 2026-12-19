@@ -78,7 +78,7 @@ jobs:
         persist-credentials: false
 
     - name: Install ARM GCC
-      uses: carlosperate/arm-none-eabi-gcc-action@49f4db4520f840e77ab1e99b24cfac2c540a21b1 # v1.14.1
+      uses: carlosperate/arm-none-eabi-gcc-action@510830b176bac0a840d261f863842d4bd5b79689 # v1.15.0
       with:
         release: '12.3.Rel1'
 
