@@ -282,6 +282,12 @@ uint32_t dfu_start_pkt_handle(dfu_update_packet_t * p_packet)
 {
     m_start_packet = *(p_packet->params.start_packet);
 
+    if ((m_start_packet.dfu_update_mode == 0) ||
+        (m_start_packet.dfu_update_mode > DFU_UPDATE_APP))
+    {
+        return NRF_ERROR_NOT_SUPPORTED;
+    }
+
     // Check that the requested update procedure is supported.
     // Currently the following combinations are allowed:
     // - Application
@@ -303,18 +309,19 @@ uint32_t dfu_start_pkt_handle(dfu_update_packet_t * p_packet)
         return NRF_ERROR_NOT_SUPPORTED;
     }
 
-    m_image_size = m_start_packet.sd_image_size + m_start_packet.bl_image_size +
-                   m_start_packet.app_image_size;
-    
-    if (m_start_packet.bl_image_size > DFU_BL_IMAGE_MAX_SIZE)
+    // Each size is checked against what is left of the limit, so the sum cannot wrap.
+    if ((m_start_packet.bl_image_size > DFU_BL_IMAGE_MAX_SIZE) ||
+        (m_start_packet.bl_image_size > DFU_IMAGE_MAX_SIZE_FULL) ||
+        (m_start_packet.sd_image_size > (DFU_IMAGE_MAX_SIZE_FULL - m_start_packet.bl_image_size)) ||
+        (m_start_packet.app_image_size > (DFU_IMAGE_MAX_SIZE_FULL - m_start_packet.bl_image_size -
+                                          m_start_packet.sd_image_size)))
     {
         return NRF_ERROR_DATA_SIZE;
     }
 
-    if (m_image_size > (DFU_IMAGE_MAX_SIZE_FULL))
-    {
-        return NRF_ERROR_DATA_SIZE;
-    }
+    m_image_size = m_start_packet.sd_image_size + m_start_packet.bl_image_size +
+                   m_start_packet.app_image_size;
+
     m_functions.prepare  = dfu_prepare_func_app_erase;
     m_functions.cleared  = dfu_cleared_func_app;
     

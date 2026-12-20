@@ -68,6 +68,7 @@
  */
 
 #include "dfu_init.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #include <dfu_types.h>
@@ -109,22 +110,24 @@ uint32_t dfu_init_prevalidate(uint8_t * p_init_data, uint32_t init_data_len, uin
     // Current template uses clear text data so they can be casted for pre-check.
     dfu_init_packet_t * p_init_packet = (dfu_init_packet_t *)p_init_data;
 
-    m_extended_packet_length = ((uint32_t)p_init_data + init_data_len) -
-                               (uint32_t)&p_init_packet->softdevice[p_init_packet->softdevice_len];
-    if (m_extended_packet_length < DFU_INIT_PACKET_EXT_LENGTH_MIN)
+    uint32_t const sd_list_offset = offsetof(dfu_init_packet_t, softdevice);
+    uint32_t const sd_list_length = (uint32_t)p_init_packet->softdevice_len * sizeof(uint16_t);
+    if (sd_list_length > (init_data_len - sd_list_offset))
     {
         return NRF_ERROR_INVALID_LENGTH;
     }
 
-    if (((uint32_t)p_init_data + init_data_len) < 
-        (uint32_t)&p_init_packet->softdevice[p_init_packet->softdevice_len])
+    uint32_t const extended_length = init_data_len - sd_list_offset - sd_list_length;
+    if ((extended_length < DFU_INIT_PACKET_EXT_LENGTH_MIN) ||
+        (extended_length > sizeof(m_extended_packet)))
     {
         return NRF_ERROR_INVALID_LENGTH;
     }
 
+    m_extended_packet_length = (uint8_t)extended_length;
     memcpy(m_extended_packet,
-           &p_init_packet->softdevice[p_init_packet->softdevice_len],
-           m_extended_packet_length);
+           p_init_data + sd_list_offset + sd_list_length,
+           extended_length);
 
     /** [DFU init application version] */
     // To support application versioning, this check should be updated.

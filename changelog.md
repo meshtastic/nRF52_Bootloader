@@ -7,6 +7,7 @@ provenance.
 ## Unreleased
 
 - New board: KeiMesh (`keimesh`, OTA DFU advertising name `KEIM_DFU`), a ProMicro NRF52840 kit with a buzzer on P1.00. Its DFU button is P0.08 instead of the ProMicro's P1.00: shorting ProMicro pins 3 (P0.08) and 4 (GND) at boot enters BLE OTA DFU. The DFU screen is the kit's SH1106, powered from the ProMicro's switched VCC (P0.13), which the bootloader turns on, and drawn rotated 180 degrees to match how the panel is mounted. A board turns an I2C OLED picture upside down with the new `DISPLAY_ROTATE_180` in its `board.h`. It shares USB `239A:00B3` with `promicro_nrf52840`, so each accepts the other's update UF2.
+- DFU length checks are stricter: an init packet carries at most 10 bytes after its SoftDevice list, a START packet needs a known update mode and image sizes that fit the DFU region, and a BLE data write larger than 240 bytes is written directly instead of buffered.
 
 ## 2.6.3
 
