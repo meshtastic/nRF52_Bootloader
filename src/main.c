@@ -49,6 +49,7 @@
 #include "bootloader.h"
 #include "bootloader_util.h"
 #include "dfu_magic.h"
+#include "uart_dfu.h"
 
 #include "nrf.h"
 #include "nrf_soc.h"
@@ -111,6 +112,18 @@ extern void tusb_hal_nrf_power_event(uint32_t event);
 
 #define BOOTLOADER_VERSION_REGISTER     NRF_TIMER2->CC[0]
 #define DFU_SERIAL_STARTUP_INTERVAL     1000
+
+// How long a DFU entry from the application waits for a USB host or a serial DFU packet.
+#define DFU_STARTUP_TIMEOUT_MS          3000
+
+// Serial only entry (DFU_MAGIC_SERIAL_ONLY_RESET): a UART host gets longer to send its first packet.
+#ifndef DFU_SERIAL_ONLY_TIMEOUT_MS
+#ifdef UART_DFU_ENABLED
+#define DFU_SERIAL_ONLY_TIMEOUT_MS      30000
+#else
+#define DFU_SERIAL_ONLY_TIMEOUT_MS      DFU_STARTUP_TIMEOUT_MS
+#endif
+#endif
 
 // Poll interval for boards using the BUTTON_DFU_HOLD hold-to-enter-DFU scheme.
 #ifndef BUTTON_DFU_HOLD_POLL_MS
@@ -412,9 +425,12 @@ static void check_dfu_mode(void) {
     }
 
     // Initiate an update of the firmware.
-    if (APP_ASKS_FOR_SINGLE_TAP_RESET() || uf2_dfu || serial_only_dfu) {
-      // If USB is not enumerated in 3s (eg. because we're running on battery), we restart into app.
-      bootloader_dfu_start(_ota_dfu, 3000, true);
+    if (APP_ASKS_FOR_SINGLE_TAP_RESET() || uf2_dfu) {
+      // If USB is not enumerated in time (eg. because we're running on battery) and no serial DFU packet arrives, we restart into app.
+      bootloader_dfu_start(_ota_dfu, DFU_STARTUP_TIMEOUT_MS, true);
+    } else if (serial_only_dfu) {
+      // If no serial DFU packet arrives, we restart into app. This timeout is more lax than the USB one.
+      bootloader_dfu_start(_ota_dfu, DFU_SERIAL_ONLY_TIMEOUT_MS, true);
     } else {
       // No timeout if bootloader requires user action (double-reset).
       bootloader_dfu_start(_ota_dfu, 0, false);
@@ -424,6 +440,9 @@ static void check_dfu_mode(void) {
       sd_softdevice_disable();
       usb_teardown(); // allow booting to app after ota even if usb is connected
     } else {
+#ifdef UART_DFU_ENABLED
+      uart_dfu_teardown();
+#endif
       usb_teardown();
 
       // Factory erase done (msc_uf2.c): USB is detached cleanly, now come

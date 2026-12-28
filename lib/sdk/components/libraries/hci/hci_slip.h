@@ -156,6 +156,13 @@ uint32_t hci_slip_write(const uint8_t * p_buffer, uint32_t length);
 uint32_t hci_slip_rx_buffer_register(uint8_t * p_buffer, uint32_t length);
 
 
+/**@brief Function for processing the bytes received on the UART (boards with UART DFU only).
+ *
+ * To be called from the main loop. Returns after at most one accepted packet.
+ */
+void hci_slip_uart_task(void);
+
+
 #ifdef __cplusplus
 }
 #endif

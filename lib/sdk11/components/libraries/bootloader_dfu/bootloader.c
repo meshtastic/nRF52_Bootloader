@@ -32,6 +32,10 @@
 
 #include "boards.h"
 
+#ifdef UART_DFU_ENABLED
+#include "hci_slip.h"
+#endif
+
 #ifdef NRF_USBD
 #include "tusb.h"
 #endif
@@ -174,6 +178,10 @@ static void wait_for_events(void)
 
     // Event received. Process it from the scheduler.
     app_sched_execute();
+
+#ifdef UART_DFU_ENABLED
+    hci_slip_uart_task();
+#endif
 
 #ifdef NRF_USBD
     // skip if usb is not inited ( e.g OTA / finializing sd/bootloader )

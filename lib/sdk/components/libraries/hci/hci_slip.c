@@ -49,6 +49,8 @@
 #include "tusb.h"
 #endif
 
+#include "uart_dfu.h"
+
 #define APP_SLIP_END        0xC0                            /**< SLIP code for identifying the beginning and end of a packet frame.. */
 #define APP_SLIP_ESC        0xDB                            /**< SLIP escape code. This code is used to specify that the following character is specially encoded. */
 #define APP_SLIP_ESC_END    0xDC                            /**< SLIP special code. When this code follows 0xDB, this character is interpreted as payload data 0xC0.. */
@@ -124,8 +126,20 @@ uint32_t (*send_tx_byte) (void) = send_tx_byte_default;
 
 #ifdef NRF_USBD
 
+#ifdef UART_DFU_ENABLED
+static bool m_reply_on_uart; /** True if the last byte came from the UART: replies go to the port the host is on. */
+#endif
+
 static uint32_t serial_put(char ch)
 {
+#ifdef UART_DFU_ENABLED
+  if ( m_reply_on_uart )
+  {
+    uart_dfu_write((uint8_t) ch);
+    return NRF_SUCCESS;
+  }
+#endif
+
   return tud_cdc_write_char(ch) ? NRF_SUCCESS : NRF_ERROR_NO_MEM;
 }
 
@@ -354,12 +368,39 @@ static bool rx_buffer_overflowed(void)
 
 static uint32_t slip_uart_open(void)
 {
+#ifdef UART_DFU_ENABLED
+  uart_dfu_init();
+#endif
   m_current_state = SLIP_READY;
   return NRF_SUCCESS;
 }
 
+#ifdef UART_DFU_ENABLED
+void hci_slip_uart_task(void)
+{
+  uint8_t ch;
+
+  while ( (m_current_state != SLIP_OFF) && uart_dfu_read(&ch) )
+  {
+    m_reply_on_uart = true;
+    if ( rx_buffer_overflowed() ) continue; // drop the byte, the handler has set a new buffer
+
+    uint8_t const * const p_buffer = mp_rx_buffer;
+    handle_rx_byte(ch);
+
+    // The buffer changes when a packet is accepted. It is already acknowledged, so let the main
+    // loop process it before reading more: the DFU queue drops what it cannot hold.
+    if ( mp_rx_buffer != p_buffer ) break;
+  }
+}
+#endif
+
 void tud_cdc_rx_cb(uint8_t port)
 {
+#ifdef UART_DFU_ENABLED
+  m_reply_on_uart = false;
+#endif
+
   while ( tud_cdc_available() && !rx_buffer_overflowed() )
   {
     int8_t ch = tud_cdc_read_char();

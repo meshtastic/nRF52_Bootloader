@@ -110,6 +110,19 @@ The package replaces the SoftDevice, which marks the installed application inval
 
 Holding the DFU button while the board resets enters BLE OTA mode, not UF2 mode, on every board except the single-button boards.
 
+### Serial DFU over UART (Heltec T114)
+
+The Heltec T114 also accepts serial DFU on header pins 9 (RX) and 10 (TX), 3.3 V, 115200 8N1, no flow control. The UART listens whenever the board is in UF2 or serial mode:
+
+- **After a double reset**, with no time limit until the 6-minute inactivity exit. This also works with no valid application, so a host that updates the board over UART should control its reset line.
+- **From the application**, which writes `0x4E` (serial) or `0x57` (UF2) to `GPREGRET` and resets. The first packet has to arrive within 30 seconds for `0x4E` or 3 seconds for `0x57`, otherwise the board boots the application again.
+
+The UART is off in the BLE OTA wait, which is where a board with no valid application and no USB host goes after a plain reset or an interrupted update. Double reset it to retry.
+
+```sh
+adafruit-nrfutil dfu serial --package <firmware>.zip --port <serial port> -b 115200 --singlebank
+```
+
 ### The UF2 drive
 
 The drive is named after the board (`RAK4631`, `XIAO-BOOT`, `T1000-E`, and so on) and holds three files:
