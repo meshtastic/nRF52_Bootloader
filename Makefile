@@ -182,6 +182,9 @@ else
 # pinconfig is required for 840 for CF2
 C_SRC += src/boards/$(BOARD)/pinconfig.c
 
+# Serial DFU on a hardware UART, empty unless board.h defines UART_DFU_RX_PIN
+C_SRC += src/uart_dfu.c
+
 # USB Application ( MSC + UF2 )
 C_SRC += \
 	src/usb/msc_uf2.c \

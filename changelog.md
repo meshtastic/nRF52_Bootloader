@@ -6,6 +6,7 @@ provenance.
 
 ## Unreleased
 
+- Serial DFU over a hardware UART, next to USB, for a host with neither USB nor BLE access to the board. A board opts in by defining `UART_DFU_RX_PIN` and `UART_DFU_TX_PIN` in its `board.h`; the Heltec T114 does, on header pins 9 (RX) and 10 (TX), at 115200 8N1. The UART listens whenever the bootloader is in UF2 or serial mode: after a double reset, or after the application resets with `GPREGRET` 0x4E (waits 30 seconds for the first packet) or 0x57 (3 seconds). Boards without the UART keep 3 seconds for both. The first port, USB or UART, to deliver a valid packet keeps the session until reset.
 - New board: KeiMesh (`keimesh`, OTA DFU advertising name `KEIM_DFU`), a ProMicro NRF52840 kit with a buzzer on P1.00. Its DFU button is P0.08 instead of the ProMicro's P1.00: shorting ProMicro pins 3 (P0.08) and 4 (GND) at boot enters BLE OTA DFU. The DFU screen is the kit's SH1106, powered from the ProMicro's switched VCC (P0.13), which the bootloader turns on, and drawn rotated 180 degrees to match how the panel is mounted. A board turns an I2C OLED picture upside down with the new `DISPLAY_ROTATE_180` in its `board.h`. It shares USB `239A:00B3` with `promicro_nrf52840`, so each accepts the other's update UF2.
 
 ## 2.6.3
@@ -114,7 +115,7 @@ provenance.
 ## 0.6.1 - 2021.08.04
 
 - Fix failed to upgrade ssue when flashing uf2 with more than 512KB payload
-- Increased application reserved from 28KB  to 40KB for nrf52840 to match circuitpython usage. 
+- Increased application reserved from 28KB  to 40KB for nrf52840 to match circuitpython usage.
 
 ## 0.6.0 - 2021.06.19
 
@@ -122,7 +123,7 @@ provenance.
 
 ## 0.5.1 - 2021.06.02
 
-- more boards support 
+- more boards support
 
 ## 0.5.0 - 2021.04.04
 

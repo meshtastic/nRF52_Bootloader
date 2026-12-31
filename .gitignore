@@ -61,6 +61,8 @@ bin/
 *.emSession
 *.jlink
 .idea/
+.tmp/
+tmp/
 
 TAGS
 

@@ -170,6 +170,21 @@ static inline void screen_set_progress(uint32_t done, uint32_t total) { (void) d
 #endif
 
 //--------------------------------------------------------------------+
+// UART DFU
+//--------------------------------------------------------------------+
+// A board opts in to serial DFU on a hardware UART with both pins (see uart_dfu.h).
+#if defined(UART_DFU_RX_PIN) != defined(UART_DFU_TX_PIN)
+#error "UART_DFU_RX_PIN and UART_DFU_TX_PIN must be defined together"
+#endif
+
+#ifdef UART_DFU_RX_PIN
+#ifndef NRF52840_XXAA
+#error "UART DFU is only implemented for the nRF52840"
+#endif
+#define UART_DFU_ENABLED    1
+#endif
+
+//--------------------------------------------------------------------+
 // DEBUG
 //--------------------------------------------------------------------+
 

@@ -8,6 +8,9 @@
  * - DFU_MAGIC_OTA_RESET         : entered by soft reset, SD is not inited yet
  * - DFU_MAGIC_SERIAL_ONLY_RESET : with CDC interface only
  * - DFU_MAGIC_UF2_RESET         : with CDC and MSC interfaces
+ *   Both also serve serial DFU on the UART of a board that defines UART_DFU_RX_PIN,
+ *   and boot the application if no USB host or serial DFU packet shows up in 3 seconds
+ *   (30 seconds for DFU_MAGIC_SERIAL_ONLY_RESET on a board with that UART).
  * - DFU_MAGIC_SKIP              : skip DFU entirely including double reset delay,
  *                                 Can be used with systemoff or quick reset to app
  *

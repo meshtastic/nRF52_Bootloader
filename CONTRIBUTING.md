@@ -85,6 +85,9 @@ are open examples. To actually submit the board yourself:
      `LED_STATE_ON` as plain GPIO for as long as DFU runs, and
      `board_teardown()` releases them before the application starts.
      `mesh_tracker_x1` lists its three RGB pins, which shows white.
+   - `UART_DFU_RX_PIN` and `UART_DFU_TX_PIN`, for serial DFU on a hardware
+     UART next to USB. Pick pins with no other device driving them.
+     `heltec_t114` is the example.
    - Without `BUTTON_DFU_HOLD`, a `BUTTON_DFU` held through reset enters
      BLE OTA mode, never UF2 mode. `BUTTON_PULL` must match the board's
      wiring or the button reads as never (or always) pressed.

@@ -113,6 +113,21 @@ transport or activity source must call it, or the timer boots the
 application mid-session. The tick keeps running with no valid application,
 but the exit is skipped, so the wait continues.
 
+`src/uart_dfu.c` is a second byte source for serial DFU on boards that define
+`UART_DFU_RX_PIN`/`UART_DFU_TX_PIN`. `hci_slip.c` opens it with the serial
+transport, so it is live in every non-OTA session and never in the OTA wait.
+The ISR only fills a ring buffer; `wait_for_events()` parses it through
+`hci_slip_uart_task()`, because packets are ACKed before they are queued and
+parsing in the ISR would overflow the DFU queue during a flash write. USB and
+UART share one SLIP decoder, sequence counter and DFU state, so a session
+belongs to one port: the first to deliver a valid packet (`hci_slip_port_claim()`,
+called by `hci_transport.c` once CRC and sequence number pass) keeps it until
+reset, and bytes from the other are dropped. Before that, USB takes the decoder
+from a partial UART packet and never the reverse, because `adafruit-nrfutil`
+does not resend.
+`uart_dfu_teardown()` must leave the peripheral at its reset values: UARTE0
+shares it with the application.
+
 `src/fault_record.h` and `app_error_fault_handler()` in `main.c` record a
 SoftDevice or SDK fault (id, pc, info; for an SDK error `info` is the error
 code) into a 16-byte `FAULT_RECORD` region at `0x20008000` that every linker
