@@ -45,6 +45,7 @@
 #include "hci_mem_pool.h"
 #include "app_timer.h"
 #include "app_error.h"
+#include "boards.h"
 #include <stdio.h>
 
 #define PKT_HDR_SIZE                    4u                                                                 /**< Packet header size in number of bytes. */
@@ -274,6 +275,10 @@ static void rx_vendor_specific_pkt_type_handle(const uint8_t * p_buffer, uint32_
         const uint8_t rx_seq_number = packet_seq_nmbr_extract(p_buffer);
         if (packet_number_expected_get() == rx_seq_number)
         {
+#ifdef UART_DFU_ENABLED
+            hci_slip_port_claim();
+#endif
+
             // Sequence number is valid: transmit acknowledgement.
             packet_number_expected_inc();
             ack_transmit();

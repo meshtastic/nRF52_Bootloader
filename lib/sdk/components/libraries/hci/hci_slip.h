@@ -163,6 +163,14 @@ uint32_t hci_slip_rx_buffer_register(uint8_t * p_buffer, uint32_t length);
 void hci_slip_uart_task(void);
 
 
+/**@brief Function for giving the session to the port of the packet being processed (boards with
+ *        UART DFU only).
+ *
+ * To be called when a packet is accepted. Bytes from the other port are dropped until reset.
+ */
+void hci_slip_port_claim(void);
+
+
 #ifdef __cplusplus
 }
 #endif

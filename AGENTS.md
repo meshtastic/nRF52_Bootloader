@@ -119,7 +119,12 @@ transport, so it is live in every non-OTA session and never in the OTA wait.
 The ISR only fills a ring buffer; `wait_for_events()` parses it through
 `hci_slip_uart_task()`, because packets are ACKed before they are queued and
 parsing in the ISR would overflow the DFU queue during a flash write. USB and
-UART share one SLIP decoder, and replies go to the port that sent last.
+UART share one SLIP decoder, sequence counter and DFU state, so a session
+belongs to one port: the first to deliver a valid packet (`hci_slip_port_claim()`,
+called by `hci_transport.c` once CRC and sequence number pass) keeps it until
+reset, and bytes from the other are dropped. Before that, USB takes the decoder
+from a partial UART packet and never the reverse, because `adafruit-nrfutil`
+does not resend.
 `uart_dfu_teardown()` must leave the peripheral at its reset values: UARTE0
 shares it with the application.
 

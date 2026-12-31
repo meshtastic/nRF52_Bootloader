@@ -127,13 +127,15 @@ uint32_t (*send_tx_byte) (void) = send_tx_byte_default;
 #ifdef NRF_USBD
 
 #ifdef UART_DFU_ENABLED
-static bool m_reply_on_uart; /** True if the last byte came from the UART: replies go to the port the host is on. */
+// USB and the UART share the decoder and everything above it, so only one of them can have the session.
+static bool m_rx_on_uart;   /** Port the decoder is reading, which also gets the replies: true for the UART, false for USB. */
+static bool m_port_claimed; /** True once that port delivered a valid packet: the other one is ignored until reset. */
 #endif
 
 static uint32_t serial_put(char ch)
 {
 #ifdef UART_DFU_ENABLED
-  if ( m_reply_on_uart )
+  if ( m_rx_on_uart )
   {
     uart_dfu_write((uint8_t) ch);
     return NRF_SUCCESS;
@@ -340,6 +342,16 @@ static void handle_rx_byte_wait_start(uint8_t byte)
 }
 
 
+#ifdef UART_DFU_ENABLED
+/** @brief Function for discarding a partial packet. The RX buffer is kept. */
+static void rx_decoder_reset(void)
+{
+    m_rx_received_count = 0;
+    handle_rx_byte      = handle_rx_byte_wait_start;
+}
+#endif
+
+
 /** @brief Function for checking the current index and length of the RX buffer to determine if the
  *         buffer is full. If an event handler has been registered, the callback function will
  *         be executed..
@@ -352,6 +364,16 @@ static bool rx_buffer_overflowed(void)
 {
     if (mp_rx_buffer == NULL || m_rx_received_count >= m_rx_buffer_length)
     {
+#ifdef UART_DFU_ENABLED
+        // Noise before the first packet. Keep the buffer: the one the event handler would set
+        // only holds an ACK, so no packet would ever fit again.
+        if (!m_port_claimed && mp_rx_buffer != NULL)
+        {
+            rx_decoder_reset();
+            return false;
+        }
+#endif
+
         if (m_slip_event_handler != NULL)
         {
             hci_slip_evt_t event = {HCI_SLIP_RX_OVERFLOW, mp_rx_buffer, m_rx_received_count};
@@ -369,6 +391,8 @@ static bool rx_buffer_overflowed(void)
 static uint32_t slip_uart_open(void)
 {
 #ifdef UART_DFU_ENABLED
+  m_rx_on_uart   = false;
+  m_port_claimed = false;
   uart_dfu_init();
 #endif
   m_current_state = SLIP_READY;
@@ -376,13 +400,36 @@ static uint32_t slip_uart_open(void)
 }
 
 #ifdef UART_DFU_ENABLED
+void hci_slip_port_claim(void)
+{
+  m_port_claimed = true;
+}
+
+/** @brief Function for giving the decoder to a port. Returns false if its bytes must be dropped.
+ *
+ * Before the claim USB wins: adafruit-nrfutil never resends, while a UART host has to anyway.
+ */
+static bool rx_port_select(bool uart)
+{
+  if ( uart != m_rx_on_uart )
+  {
+    bool const in_packet = (handle_rx_byte != handle_rx_byte_wait_start);
+    if ( m_port_claimed || (uart && in_packet) ) return false;
+
+    m_rx_on_uart = uart;
+    rx_decoder_reset();
+  }
+
+  return true;
+}
+
 void hci_slip_uart_task(void)
 {
   uint8_t ch;
 
   while ( (m_current_state != SLIP_OFF) && uart_dfu_read(&ch) )
   {
-    m_reply_on_uart = true;
+    if ( !rx_port_select(true) ) continue;
     if ( rx_buffer_overflowed() ) continue; // drop the byte, the handler has set a new buffer
 
     uint8_t const * const p_buffer = mp_rx_buffer;
@@ -398,7 +445,11 @@ void hci_slip_uart_task(void)
 void tud_cdc_rx_cb(uint8_t port)
 {
 #ifdef UART_DFU_ENABLED
-  m_reply_on_uart = false;
+  if ( !rx_port_select(false) )
+  {
+    tud_cdc_read_flush();
+    return;
+  }
 #endif
 
   while ( tud_cdc_available() && !rx_buffer_overflowed() )

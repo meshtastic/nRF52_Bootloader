@@ -125,6 +125,11 @@ extern void tusb_hal_nrf_power_event(uint32_t event);
 #endif
 #endif
 
+// bootloader_dfu_start() converts to ticks in 32 bits, a longer timeout would wrap to a short one.
+#if DFU_SERIAL_ONLY_TIMEOUT_MS > 131071
+#error "DFU_SERIAL_ONLY_TIMEOUT_MS must be at most 131071 (131 s)"
+#endif
+
 // Poll interval for boards using the BUTTON_DFU_HOLD hold-to-enter-DFU scheme.
 #ifndef BUTTON_DFU_HOLD_POLL_MS
 #define BUTTON_DFU_HOLD_POLL_MS         50
@@ -425,12 +430,10 @@ static void check_dfu_mode(void) {
     }
 
     // Initiate an update of the firmware.
-    if (APP_ASKS_FOR_SINGLE_TAP_RESET() || uf2_dfu) {
+    if (APP_ASKS_FOR_SINGLE_TAP_RESET() || uf2_dfu || serial_only_dfu) {
       // If USB is not enumerated in time (eg. because we're running on battery) and no serial DFU packet arrives, we restart into app.
-      bootloader_dfu_start(_ota_dfu, DFU_STARTUP_TIMEOUT_MS, true);
-    } else if (serial_only_dfu) {
-      // If no serial DFU packet arrives, we restart into app. This timeout is more lax than the USB one.
-      bootloader_dfu_start(_ota_dfu, DFU_SERIAL_ONLY_TIMEOUT_MS, true);
+      // An explicit serial only request gets its longer timeout even if the application has the single tap marker.
+      bootloader_dfu_start(_ota_dfu, serial_only_dfu ? DFU_SERIAL_ONLY_TIMEOUT_MS : DFU_STARTUP_TIMEOUT_MS, true);
     } else {
       // No timeout if bootloader requires user action (double-reset).
       bootloader_dfu_start(_ota_dfu, 0, false);
